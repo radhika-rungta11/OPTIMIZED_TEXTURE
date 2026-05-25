@@ -196,7 +196,7 @@ export async function bakeTexture({
   ctx.putImageData(out, 0, 0);
 
   const bakedTexture = new THREE.CanvasTexture(canvas);
-  bakedTexture.flipY = false;
+  bakedTexture.flipY = true;  // canvas rows are top-down; outY was already flipped to match
   bakedTexture.colorSpace = THREE.SRGBColorSpace;
   bakedTexture.needsUpdate = true;
 

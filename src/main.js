@@ -12,6 +12,7 @@ let THREE;
 let OrbitControls;
 let OBJExporter;
 let loadObjTextureFromFile;
+let generateProceduralTexture;
 let unwrapOptimizedGeometry;
 let bakeTexture;
 let ensureIndexedGeometry;
@@ -68,6 +69,7 @@ async function loadDependencies() {
     "pipeline/loadMesh.js"
   );
   loadObjTextureFromFile = loadMeshMod.loadObjTextureFromFile;
+  generateProceduralTexture = loadMeshMod.generateProceduralTexture;
 
   const unwrapMod = await importOrThrow(
     "./pipeline/unwrap.js",
@@ -168,6 +170,10 @@ function createUI() {
     <div style="margin-bottom:8px;">
       <label>Texture Image:</label><br />
       <input id="textureInput" type="file" accept=".png,.jpg,.jpeg" />
+      <button id="useTestTextureBtn" style="margin-top:4px; font-size:11px; cursor:pointer;">
+        Use Procedural Test Texture (no file needed)
+      </button>
+      <div id="testTextureBadge" style="display:none; color:#aaffaa; font-size:11px;">✔ Using generated UV-grid texture</div>
     </div>
 
     <div style="margin-bottom:8px;">
@@ -214,6 +220,20 @@ function createUI() {
   optimizedObjInput = document.getElementById("optimizedObjInput");
   textureInput = document.getElementById("textureInput");
   textureSizeSelect = document.getElementById("textureSizeSelect");
+  const useTestTextureBtn = document.getElementById("useTestTextureBtn");
+  const testTextureBadge = document.getElementById("testTextureBadge");
+  useTestTextureBtn.addEventListener("click", () => {
+    useProceduralTexture = true;
+    textureInput.value = "";
+    testTextureBadge.style.display = "block";
+  });
+  textureInput.addEventListener("change", () => {
+    if (textureInput.files.length > 0) {
+      useProceduralTexture = false;
+      testTextureBadge.style.display = "none";
+    }
+  });
+
   bakeBtn = document.getElementById("bakeBtn");
   downloadBtn = document.getElementById("downloadBtn");
   downloadObjBtn = document.getElementById("downloadObjBtn");
@@ -378,8 +398,14 @@ async function runPipelineFromUploads() {
     setStatus("Preparing optimized geometry...");
     let optimizedGeometry = ensureIndexedGeometry(target.mesh.geometry);
 
-    setStatus("Generating new UVs on optimized mesh...");
-    optimizedGeometry = await unwrapOptimizedGeometry(optimizedGeometry);
+    if (optimizedGeometry.attributes.uv) {
+      setStatus("Optimized mesh already has UVs (keeping them).");
+    } else {
+      setStatus("Generating new UVs on optimized mesh...");
+      optimizedGeometry = await unwrapOptimizedGeometry(optimizedGeometry, {
+        force: true
+      });
+    }
 
     setStatus("Projecting color and baking new texture...");
     await waitForUiPaint();

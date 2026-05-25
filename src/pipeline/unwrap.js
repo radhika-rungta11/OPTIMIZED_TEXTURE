@@ -83,8 +83,11 @@ function generateFallbackUvGeometry(indexedGeometry) {
   return g;
 }
 
-export async function unwrapOptimizedGeometry(geometry) {
+export async function unwrapOptimizedGeometry(geometry, { force = true } = {}) {
   const indexed = ensureIndexedGeometry(geometry);
+  if (!force && indexed.attributes.uv) {
+    return indexed;
+  }
   const unwrapped = generateFallbackUvGeometry(indexed);
 
   if (!unwrapped.attributes.uv) {
